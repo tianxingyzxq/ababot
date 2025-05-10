@@ -310,7 +310,7 @@ class mPPPa:
 
         return longest_sequence
     
-    # Note: Might want to tokenize by summing over all n-grams form start to jump in entropy (Think stress & fast reading)
+    # Note: Might want to tokenize by summing over all n-grams from start to jump in entropy (Think stress & fast reading)
     def tok(self, *vectors: np.ndarray, zero_vector=False) -> List[np.ndarray]:
         """
         Segments a sequence of vectors using a greedy entropy-increase rule.
