@@ -375,7 +375,7 @@ class Gvv:
         using context projections via P-chains.
         """
         num_vectors = len(vector_list)
-        v_next = np.einsum('ij,j->i', self.G[0], vector_list[-1])  # G^{(2)}_{j',j} * v_last_j'
+        v_next = np.einsum('ij,i->j', self.G[0], vector_list[-1])  # G^{(2)}_{j',j} * v_last_j'
 
         max_n = min(len(self.G)+1, num_vectors + 1)
         for n in range(3, max_n+1):  # <-- safe range
@@ -396,7 +396,7 @@ class Gvv:
         using context projections via P-chains.
         """
         num_vectors = len(vector_list)
-        v_right = np.einsum('jk,k->j', self.G[0], vector_list[-1])  # G[0] * vN
+        v_right = np.einsum('jk,j->k', self.G[0], vector_list[-1])  # G[0] * vN
 
         # Build higher-order contributions using pack
         max_depth = min(len(self.G), num_vectors)
