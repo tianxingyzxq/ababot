@@ -2,7 +2,7 @@
 import numpy as np
 
 class amv:
-    def __init__(self, gvv, a_vec, xi_m=0.01, T=0.01):
+    def __init__(self, gvv, a_vec, xi_m=0.01, T=0.000000001):
         """
         Listener object that binds a fixed external vector a to the smooth features
         replayed by a Gvv object, and updates long-term memory m^{(n)}.
@@ -41,63 +41,83 @@ class amv:
 
     def replay(self, measure=True, min_length=3, max_tries=20):
         """
-        Perform a single replay run from Gvv.
-        
-        Starts from a random token and performs autoregressive inference
-        using Gvv.Gvx(). Updates a temporary m^{(n)} via Hebbian rule at each step.
-        
-        Only appends m to self.Ma if the replay generated a context of at least
-        `min_length` steps. Retries up to `max_tries` if needed.
+        Perform a full (bidirectional) replay run from Gvv.
+    
+        Grows context both rightward (via Gvx) and leftward (via Gxv),
+        updating m^{(n)} with a ⊗ v or a ⊗ \tilde{v}^{(n)} for every accepted step.
+    
+        Only appends m to self.Ma if total replayed sequence has at least min_length tokens.
     
         Args:
             measure (bool): If True, collapse predicted vector via Gvv.measure().
-            min_length (int): Minimum number of steps required for a valid replay.
-            max_tries (int): Maximum number of random seeds to try before giving up.
+            min_length (int): Minimum required context length to keep replay.
+            max_tries (int): Max retries to find a usable replay.
         """
         for attempt in range(max_tries):
-            # Start with random one-hot seed token
+            # Step 0: Random seed
             seed_index = np.random.choice(self.gvv.d)
-            ctx = [self.gvv.one_hot(self.gvv.d, seed_index)]
+            seed = self.gvv.one_hot(self.gvv.d, seed_index)
+            ctx = [seed]
     
-            # Initialize fresh m-list: m = [m1, m2, ..., mN]
-            m = self.init_m_tensors()
-            steps = 0
+            m = self.init_m_tensors() # Init fresh m
+            m[0] = (1 - self.xi_m) * m[0] + self.xi_m * np.outer(self.a, seed) # Bind seed token
     
+            ### →→→ RIGHTWARD INFERENCE
             while True:
-                # Step 1: Predict next-token vector (soft distribution)
-                v_super = self.gvv.Gvx(ctx)         # energy-based prediction
-                v_soft = self.softmax(v_super)      # normalized with temperature
+                v_super = self.gvv.Gvx(ctx)
+                v_soft = self.softmax(v_super)
     
-                # Step 2: Collapse to 1-hot vector if measuring
                 v_next = (
                     self.gvv.one_hot(self.gvv.d, self.gvv.measure(v_soft))
                     if measure else v_soft
                 )
     
-                # Step 3: Update m^{(1)} using a ⊗ v_next
+                new_ctx = ctx + [v_next]
+                if self.gvv.isSmooth(new_ctx) <= 0:
+                    break
+    
+                # Update m tensors before committing
                 m[0] = (1 - self.xi_m) * m[0] + self.xi_m * np.outer(self.a, v_next)
     
-                # Step 4: Update m^{(n)} using a ⊗ \tilde{v}^{(n)} for all valid n
                 for n in range(2, len(m) + 1):
-                    if len(ctx) < n:
-                        continue  # Not enough context yet
-                    v_proj = self.gvv.pack(ctx[-n:])  # packed smooth token
+                    if len(new_ctx) < n:
+                        continue
+                    v_proj = self.gvv.pack(new_ctx[-n:])
                     m[n - 1] = (1 - self.xi_m) * m[n - 1] + self.xi_m * np.outer(self.a, v_proj)
     
-                steps += 1
+                ctx = new_ctx  # accept
+            ### ←←← LEFTWARD INFERENCE
+            while True:
+                v_super = self.gvv.Gxv(ctx)
+                v_soft = self.softmax(v_super)
     
-                # Step 5: Check smoothness of new context
-                if self.gvv.isSmooth(ctx + [v_next]) > 0:
-                    ctx.append(v_next)
-                else:
-                    break  # replay ends when boundary is hit
+                v_prev = (
+                    self.gvv.one_hot(self.gvv.d, self.gvv.measure(v_soft))
+                    if measure else v_soft
+                )
     
-            if steps >= min_length:
+                new_ctx = [v_prev] + ctx
+                if self.gvv.isSmooth(new_ctx) <= 0:
+                    break
+    
+                # Update m tensors before committing
+                m[0] = (1 - self.xi_m) * m[0] + self.xi_m * np.outer(self.a, v_prev)
+    
+                for n in range(2, len(m) + 1):
+                    if len(new_ctx) < n:
+                        continue
+                    v_proj = self.gvv.pack(new_ctx[:n])
+                    m[n - 1] = (1 - self.xi_m) * m[n - 1] + self.xi_m * np.outer(self.a, v_proj)
+    
+                ctx = new_ctx  # accept
+    
+            ### Final check
+            if len(ctx) >= min_length:
                 self.Ma.append(m)
-                return  # replay succeeded
+                return
     
-        # Fallback if no replay reached min_length
-        #print(f"Warning: replay aborted after {max_tries} attempts (no smooth context ≥ {min_length} steps)") # Uncomment for verbose
+        # No valid replay found
+        # print(f"Warning: replay aborted after {max_tries} attempts.")
 
 
     def format_mPPP_from_m_and_P(self, m, P, compress_mPPP_z, verbose=True):
