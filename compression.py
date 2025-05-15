@@ -1,5 +1,6 @@
 # SVD-based compression (completes the disentanglement of the featuremaps --> produces embedding-specific projector maps)
-# Copyright, Paul Myles Eugenio (pamyeuge@iu.edu).
+#SPDX-FileCopyrightText: © 2025 Paul Myles Eugenio <pamyeuge@iu.edu>
+#SPDX-License-Identifier: BSD-3-Clause
 
 def compress_mP(M, P, tol=1e-12):
     """
