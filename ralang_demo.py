@@ -22,3 +22,6 @@ for z in range(len(gvv.PPP())):
     print_learned(z, gvv.PPP(), tokens)
 
 print("DONE!!!!!!!!!!!!!!!")
+
+#SPDX-FileCopyrightText: © 2025 Paul Myles Eugenio <pamyeuge@iu.edu>
+#SPDX-License-Identifier: BSD-3-Clause
