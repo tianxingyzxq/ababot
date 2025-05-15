@@ -1,4 +1,6 @@
 # Misc function definitions. These functions may depend on a "tokens" list.
+#SPDX-FileCopyrightText: © 2025 Paul Myles Eugenio <pamyeuge@iu.edu>
+#SPDX-License-Identifier: BSD-3-Clause
 
 #tokens = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z']
 #print("tokens=",tokens)
