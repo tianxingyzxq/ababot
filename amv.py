@@ -1,3 +1,6 @@
+#SPDX-FileCopyrightText: © 2025 Paul Myles Eugenio <pamyeuge@iu.edu>
+#SPDX-License-Identifier: BSD-3-Clause
+
 ## Gvv replay listener class (amv) ##
 import numpy as np
 
