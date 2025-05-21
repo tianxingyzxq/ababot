@@ -2,7 +2,6 @@
 #SPDX-License-Identifier: BSD-3-Clause
 
 ## Gvv replay listener class (amv) ##
-## Gvv replay listener class (amv) ##
 import numpy as np
 
 class amv:
