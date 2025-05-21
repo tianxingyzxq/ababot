@@ -6,6 +6,8 @@
 #print("tokens=",tokens)
 #def Tok(x): return map_encode(x,tokens)
 
+import numpy as np
+
 import re
 def strip_special_tags(text):
     # Replace actual newline characters (\n, \r)
