@@ -2,6 +2,7 @@
 #SPDX-License-Identifier: BSD-3-Clause
 
 ## Gvv replay listener class (amv) ##
+## Gvv replay listener class (amv) ##
 import numpy as np
 
 class amv:
@@ -121,80 +122,36 @@ class amv:
     
         # No valid replay found
         # print(f"Warning: replay aborted after {max_tries} attempts.")
+        
 
-
-    def format_mPPP_from_m_and_P(self, m, P, compress_mPPP_z, verbose=True):
+    def as_mv(self, compress_mPPP_z, verbose=True):
         """
-        Formats a replay memory m and projector list P into mPPPa-ready structure:
-        output = [[m1], compress_mPPP_z(m[1:], P, 0), compress_mPPP_z(m[1:], P, 1), ...]
-
-        Args:
-            m (list): A list of memory tensors [m1, m2, ..., mn]
-            P (list): List of projector tensors [P2, P3, ..., Pn]
-            compress_mPPP_z (callable): Function compress_mPPP_z(M, P, z) defined externally
-            verbose (bool): If True, prints the shape of each compressed layer
-
+        Converts this trained amv listener into mv-ready format.
+    
         Returns:
-            list: Nested list formatted as:
-                  [[m1], [P_2, ..., m2], ..., [P_k2, ..., P_kk, mk]]
-                  with truncation if any m_k is all-zero.
-        """
-        m1 = m[0]
-        M_rest = m[1:]
-        formatted = [[m1]]
-
-        for z, m_z in enumerate(M_rest):
-            if np.sum(m_z) == 0:
-                break  # Stop at first all-zero m^{(n)}
-            compressed = compress_mPPP_z(M_rest, P, z)
-            formatted.append(compressed)
-
-        if verbose:
-            print("Compressed mPPPa structure:")
-            for n, block in enumerate(formatted):
-                print(f"Layer {n + 1}: {[tensor.shape for tensor in reversed(block)]}")
-
-        return formatted
-
-    def format_all_mPPP_from_Ma(self, P, compress_mPPP_z, verbose=False):
-        """
-        Converts all memory snapshots in self.Ma into mPPPa-compatible format using compress_mPPP_z.
-
-        Args:
-            P (list):  Projector list from Gvv (i.e. gvv.P)
-            compress_mPPP_z (callable): External compression routine
-            verbose (bool): If True, prints shape info for each formatted replay
-
-        Returns:
-            list: List of formatted mPPPa-ready structures
-                  [
-                    [[m1], P_chain_2, ..., P_chain_n],  # replay 1
-                    [[m1], P_chain_2, ..., P_chain_n],  # replay 2
-                    ...
-                  ]
+            List of compressed embedding memories, each of the form:
+            [P2, ..., Pn, m_n]
         """
         formatted_all = []
-        for idx, m in enumerate(self.Ma):
+    
+        for m in self.Ma:
+            m1 = m[0]
+            M_rest = m[1:]
+            formatted = [[m1]]
+    
+            for z, m_z in enumerate(M_rest):
+                if np.sum(m_z) == 0:
+                    break  # truncate at first all-zero m^{(n)}
+                compressed = compress_mPPP_z(M_rest, self.gvv.P, z)
+                formatted.append(compressed)
+    
             if verbose:
-                print(f"\nFormatting replay {idx + 1}/{len(self.Ma)}:")
-            formatted = self.format_mPPP_from_m_and_P(m, P, compress_mPPP_z, verbose=verbose)
+                print("Compressed format:")
+                for n, group in enumerate(formatted):
+                    print(f"  n = {n+1}: {[x.shape for x in group[::-1]]}")
+    
             formatted_all.append(formatted)
-        return formatted_all
+    
+        # Flatten out all the compressed representations
+        return [entry for formatted in formatted_all for entry in [formatted]]
 
-
-    def compress(self, compress_mPPP_z, verbose=False):
-        """
-        Compresses all replay memories into mPPPa-ready format using internal Gvv.P.
-
-        Args:
-            compress_mPPP_z (callable): External compression routine
-            verbose (bool): If True, prints shape info for each formatted replay
-
-        Returns:
-            list: List of formatted memory structures (one per replay), ready for mPPPa
-        """
-        return self.format_all_mPPP_from_Ma(
-            P=self.gvv.P,
-            compress_mPPP_z=compress_mPPP_z,
-            verbose=verbose
-        )
