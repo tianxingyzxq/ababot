@@ -2,6 +2,8 @@
 #SPDX-FileCopyrightText: © 2025 Paul Myles Eugenio <pamyeuge@iu.edu>
 #SPDX-License-Identifier: BSD-3-Clause
 
+import numpy as np
+
 def compress_mP(M, P, tol=1e-12):
     """
     Compresses the pair of tensors M and P.
